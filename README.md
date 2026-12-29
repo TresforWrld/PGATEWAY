@@ -1,3 +1,16 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="PGATEWAY — Zambian mobile-money payments, confirmed automatically" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-C6A85C">
+  <img alt="Zambia first" src="https://img.shields.io/badge/Zambia-first-0B1C2D">
+  <img alt="Currency ZMW" src="https://img.shields.io/badge/currency-ZMW-00BFFF">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-7ee2a8">
+</p>
+
+<p align="center"><strong>A joint project by TresforWrld × raptor6k</strong></p>
+
 # PGATEWAY
 
 **Accept and confirm Zambian mobile-money payments through one simple API.**
@@ -22,6 +35,10 @@ PGATEWAY automates that check. One API and a signed webhook replace the manual p
 ---
 
 ## How a payment flows
+
+<p align="center">
+  <img src="assets/payment-flow.svg" alt="How a PGATEWAY payment is confirmed: customer pays, pending only, SMS amount + TID match, confirmed" width="100%">
+</p>
 
 ### The tested core flow
 
