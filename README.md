@@ -79,7 +79,7 @@ For digital goods, confirmation unlocks delivery:
 
 ## API sketch
 
-> Early-development sketch — shapes may change before v1 is frozen.
+> **Design being built toward — not live yet.** This is the target API design; endpoints are not yet available to call. Shapes may change before v1 is frozen.
 
 | Endpoint | Purpose |
 |---|---|
@@ -157,7 +157,7 @@ Every error returns a machine-readable code and a human-readable message.
 
 ## Webhooks
 
-PGATEWAY notifies your `callback_url` when a payment changes state:
+*(Design being built toward — not live yet.)* PGATEWAY will notify your `callback_url` when a payment changes state:
 
 | Event | When |
 |---|---|
@@ -278,4 +278,4 @@ Contributions are welcome. Please:
 
 ## License
 
-License to be decided. Until then, all rights reserved by the project owners.
+MIT placeholder — see [LICENSE](LICENSE). Confirm the final license before public launch.
