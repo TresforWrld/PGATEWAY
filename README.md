@@ -59,7 +59,7 @@ Airtel Money is the proven v1 path from testing. MTN MoMo and Zamtel Kwacha foll
 
 ### Zambia specifics
 
-- Phone numbers are `+260` followed by 9 digits. Prefixes (Airtel 097/077, MTN 096/076, Zamtel 095/075) are a hint only — the customer confirms their provider; never infer it from the prefix alone.
+- Phone numbers are `+260` followed by 9 digits. Prefix hints: Airtel 097/077/057, MTN 096/076, Zamtel 095/075. A prefix is a hint only — never hard-reject an unlisted prefix, and never auto-assign a provider from the prefix alone; the customer confirms their provider.
 - Amounts display in ZMW but are stored and compared as **ngwee integers** (K1 = 100 ngwee). The API is explicit about the unit.
 - Provider limits and fees are configuration, never hardcoded — merchants confirm the current limits with their provider.
 - The name in a confirmation SMS may not match the payer (agent transactions, paying for someone else, truncation). Match on reference + amount + number + time window, not on name alone.
