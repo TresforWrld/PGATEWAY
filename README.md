@@ -11,7 +11,7 @@ Mobile-money payments Zambian businesses can actually trust, confirmed automatic
 
 ## Why it exists
 
-Zambian businesses sell through mobile money every day, but confirming payment is manual: the customer sends a screenshot on WhatsApp, the seller squints at it, checks their SMS, matches the amount and name by eye, and hopes it isn't fake, edited, or reused. It's slow, it doesn't scale, it exposes honest businesses to fraud, and it leaves customers who have already paid waiting.
+Zambian businesses sell through mobile money transactions every day, but confirming payment is manual: the customer sends a screenshot on WhatsApp, the seller squints at it, checks their SMS, matches the amount and name by eye, and hopes it isn't fake, edited, or reused. It's slow, it doesn't scale, it exposes honest businesses to fraud, and it leaves customers who have already paid waiting.
 
 PGATEWAY automates that check. One API and a signed webhook replace the manual process — no integrating each provider separately, no checking screenshots one by one.
 
