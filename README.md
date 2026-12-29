@@ -102,7 +102,7 @@ Content-Type: application/json
   "amount_ngwee": 15000,
   "currency": "ZMW",
   "provider": "airtel",
-  "customer_phone": "+260970000000",
+  "customer_phone": "+260970000001",
   "reference": "order-1042",
   "callback_url": "https://your-shop.example/webhooks/pgateway",
   "expires_in_minutes": 30
@@ -116,7 +116,7 @@ Content-Type: application/json
   "amount_ngwee": 15000,
   "currency": "ZMW",
   "provider": "airtel",
-  "receiving_number": "+260970000000",
+  "receiving_number": "+260970000002",
   "reference": "order-1042",
   "expires_at": "2026-12-29T12:30:00Z"
 }
@@ -174,6 +174,40 @@ Webhook rules:
 - Respond `200` quickly, then process asynchronously.
 - Before shipping high-value orders, re-check the status via `GET /v1/payments/{id}`.
 
+### Signature specification
+
+Every webhook request carries this header:
+
+```http
+X-PGATEWAY-Signature: t=<unix_timestamp>,v1=<hex_hmac_sha256>
+```
+
+- `v1` is the lowercase hex **HMAC-SHA256** of the string `<unix_timestamp>.<raw_request_body>`, keyed with your webhook secret.
+- Verify against the **raw** body bytes, before any JSON parsing or re-serialisation.
+- Compare signatures in constant time.
+- Reject events whose timestamp is more than **5 minutes** from your server time, to limit replay attacks.
+- Deduplicate on the event `id`: the same event may be delivered more than once.
+
+Example event payload:
+
+```json
+{
+  "id": "evt_01H...",
+  "type": "payment.successful",
+  "created_at": "2026-12-29T12:30:00Z",
+  "data": {
+    "payment_id": "pay_01H...",
+    "status": "successful",
+    "amount_ngwee": 15000,
+    "currency": "ZMW",
+    "provider": "airtel",
+    "reference": "order-1042"
+  }
+}
+```
+
+Webhook secrets should be rotatable: during rotation, accept signatures from both the old and new secret for a short overlap window, then retire the old secret.
+
 ---
 
 ## Failure reasons
@@ -223,7 +257,7 @@ Nothing should silently disappear — every kwacha is either matched or explaine
 # Environment (placeholders only — never commit real values)
 PGATEWAY_API_KEY=your_api_key_here
 WEBHOOK_SECRET=your_webhook_secret_here
-AIRTEL_RECEIVING_NUMBER=+260970000000
+AIRTEL_RECEIVING_NUMBER=+260970000002
 MTN_RECEIVING_NUMBER=+260960000000
 ZAMTEL_RECEIVING_NUMBER=+260950000000
 DATABASE_URL=postgres://user:password@localhost:5432/pgateway
@@ -270,6 +304,8 @@ PGATEWAY is a payment confirmation tool, not a bank or a licensed payment instit
 
 ## Contributing
 
+PGATEWAY is built jointly by Tresfor / ANICADE TECH and Nkandu (raptor6k). Joint work is credited to both sides, including co-author credit in commit messages where we have genuinely built something together.
+
 Contributions are welcome. Please:
 
 - Never commit real credentials, customer screenshots, or real SMS data — sandbox examples only.
@@ -278,4 +314,4 @@ Contributions are welcome. Please:
 
 ## License
 
-MIT placeholder — see [LICENSE](LICENSE). Confirm the final license before public launch.
+MIT — see [LICENSE](LICENSE).
