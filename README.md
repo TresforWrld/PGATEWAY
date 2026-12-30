@@ -83,6 +83,16 @@ Airtel Money is the proven v1 path from testing. MTN MoMo and Zamtel Kwacha foll
 
 ---
 
+## SMS ingestion
+
+PGATEWAY v1 is a hosted, multi-merchant service: a merchant gets an account and API key, adds PGATEWAY to their site, and their customers pay to the merchant's own receiving number and get confirmation without manual screenshot checking. The same code can later ship as a single-merchant self-hosted edition.
+
+Confirmation SMS reach PGATEWAY through a small **Android companion app** on the merchant's phone, where their receiving number already lives. It forwards only messages from an allowlist of provider sender IDs, each signed with a per-device key held in the Android Keystore (timestamp + nonce, tenant-bound, revocable), queues offline, and reports heartbeat/last-seen status. Devices are enrolled by pairing to the merchant account, and onboarding includes a test-SMS check before going live. Account balances in provider SMS are redacted on-device and are never forwarded or stored; PINs and OTPs are never asked for or stored. PGATEWAY then applies the fixed rules: amount + TID match confirms, partial matches go to `under_review`, duplicate TIDs are rejected. Manual TID/screenshot review is a fallback only and never auto-confirms.
+
+Distribution as a **direct APK first** is Tresfor's choice, pending confirmation from raptor6k (Raptor SX Digital); a Google Play release (which needs an SMS Permissions Declaration) would come later. If confirmed, release APKs use a dedicated signing key under agreed custody with a published certificate fingerprint, updates come through a signed feed with signature verification, and onboarding warns merchants about Android unknown-source/Play Protect prompts and to install only from the official download page. Full reasoning, including the rejected modem/SIM-per-merchant route: [ADR 0001](docs/decisions/0001-multi-merchant-and-sms-ingestion.md).
+
+---
+
 ## Download window
 
 For digital goods, confirmation unlocks delivery:
