@@ -1,8 +1,8 @@
 # ADR 0001: Multi-merchant hosted v1 and SMS ingestion
 
-- **Status:** Accepted — pending review in this pull request
+- **Status:** Accepted
 - **Date:** 2026-12-30
-- **Deciders:** Tresfor / ANICADE TECH (TresforWrld) and Nkandu (raptor6k)
+- **Deciders:** Tresfor / ANICADE TECH (TresforWrld) and raptor6k (Raptor SX Digital)
 - **Credit:** Joint decision, built together by TresforWrld × raptor6k
 
 ## Context
@@ -82,15 +82,51 @@ SMS to PGATEWAY:
   confirmation on its own.
 - PINs and OTPs are never asked for, logged or stored, in the companion
   app or anywhere else.
+- Account balances appearing in provider SMS are **redacted on-device**
+  before anything leaves the phone. Balances are never forwarded,
+  logged or stored by PGATEWAY.
+- The per-device signing key is generated and held in the **Android
+  Keystore** (non-exportable where the device supports it). A device is
+  enrolled by pairing it to the merchant tenant (short-lived pairing
+  code/QR from the merchant dashboard); unpaired or revoked devices
+  cannot submit.
+- Forwarding is restricted to a **provider sender allowlist** (exact
+  provider sender IDs per network). Messages from any other sender are
+  ignored on-device and never forwarded.
+- Onboarding includes a **test-SMS step**: the merchant sends/receives a
+  small test confirmation and PGATEWAY verifies sender, parsing,
+  signing and heartbeat end to end before the merchant goes live.
 
-### Distribution: direct APK first, Play later
+### Distribution: direct APK first (Tresfor's choice, pending raptor6k confirmation)
 
-The companion app is distributed as a **direct APK first**. Google Play
+Direct-APK-first is **Tresfor's choice and is pending confirmation from
+raptor6k**; it is not recorded here as a joint decision. Google Play
 restricts `RECEIVE_SMS` / `READ_SMS` to default SMS handlers or declared
 exceptions; SMS-based financial transactions is an exception category
-that needs a Permissions Declaration. Shipping direct first avoids
+that needs a Permissions Declaration. Shipping direct first would avoid
 blocking v1 on that review. A Play release with the Permissions
-Declaration is a later step once the flow is proven with real merchants.
+Declaration would be a later step once the flow is proven with real
+merchants.
+
+If direct APK distribution is confirmed:
+
+- **Signing custody:** release APKs are signed with one dedicated
+  PGATEWAY release key, held offline/backed up under joint custody
+  agreed by both sides — never committed to the repo, never shared in
+  chat. The signing certificate fingerprint is published in the repo
+  and merchant dashboard so merchants can verify they have the genuine
+  app; a lost or leaked key means a new package identity, so custody
+  is treated as critical.
+- **Updates:** the companion app checks a signed update feed, verifies
+  the APK signature matches the installed app before prompting, and
+  never silently installs. Merchants are notified of security updates
+  through the dashboard and heartbeat status flags outdated versions.
+- **Install warnings:** onboarding plainly warns merchants that Android
+  will show unknown-source / Play Protect warnings for a direct APK,
+  explains exactly which permissions are requested and why (SMS receive
+  for provider confirmations only), and tells them to install only from
+  the official PGATEWAY download page — never from forwarded files or
+  third-party links.
 
 ### Rejected: dedicated modem/SIM per merchant
 
@@ -114,7 +150,8 @@ a screenshot alone is not proof of payment.
 - The companion app becomes a critical component: signing, offline
   queueing, heartbeat and key revocation must be built and tested
   before real merchants depend on it.
-- Direct-APK distribution means PGATEWAY owns update delivery for the
+- If direct-APK distribution is confirmed, PGATEWAY owns update
+  delivery, signing-key custody and install-warning guidance for the
   companion app until a Play release exists.
 - Next build step after this decision lands: the hosted core (merchant
   accounts, API keys, payments, matching, webhooks) plus the companion
