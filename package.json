@@ -1,0 +1,1 @@
+{"description":"PGATEWAY — Zambia-first mobile-money payment confirmation gateway (TresforWrld × raptor6k)","engines":{"node":">=18"},"name":"pgateway","private":true,"scripts":{"test":"node --test test/*.test.js"},"type":"commonjs","version":"0.1.0"}
