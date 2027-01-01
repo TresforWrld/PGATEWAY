@@ -74,7 +74,8 @@ function normalizeLipila(d) {
  * - Lipila: callback is a HINT ONLY until signing confirmed in writing;
  *   always re-query status by referenceId and apply the re-queried state.
  */
-function makeWebhookHandlers(core, { lencoApiToken, lipilaClient, lencoKeyEncoding } = {}) {
+function makeWebhookHandlers(core, { lencoApiToken, lipilaClient, lencoKeyEncoding,
+  lipilaRetries = 3, lipilaRetryDelayMs = 250, onLipilaError } = {}) {
   return {
     lenco(rawBody, headers) {
       const sig = headers['x-lenco-signature'] || headers['X-Lenco-Signature'];
@@ -93,10 +94,26 @@ function makeWebhookHandlers(core, { lencoApiToken, lipilaClient, lencoKeyEncodi
       // Ack immediately; re-query in background. Callback data never confirms.
       const processing = (async () => {
         if (!referenceId || !lipilaClient) return { ok: false, error: 'missing_reference_or_client' };
-        const fresh = await lipilaClient.checkStatus(referenceId);
-        const ev = normalizeLipila(fresh);
-        const eventKey = `lipila:${referenceId}:${ev.status}:${ev.tid || ''}`;
-        return core.applyCollectionEvent(eventKey, referenceId, ev);
+        // Bounded retry of the re-query; never an unhandled rejection —
+        // failure is surfaced/logged and the payment stays pending/retryable.
+        let lastErr;
+        for (let attempt = 1; attempt <= Math.max(1, lipilaRetries); attempt++) {
+          try {
+            const fresh = await lipilaClient.checkStatus(referenceId);
+            const ev = normalizeLipila(fresh);
+            const eventKey = `lipila:${referenceId}:${ev.status}:${ev.tid || ''}`;
+            return core.applyCollectionEvent(eventKey, referenceId, ev);
+          } catch (err) {
+            lastErr = err;
+            if (onLipilaError) onLipilaError(err, { referenceId, attempt });
+            if (attempt < lipilaRetries && lipilaRetryDelayMs > 0) {
+              await new Promise(r => setTimeout(r, lipilaRetryDelayMs * attempt));
+            }
+          }
+        }
+        return { ok: false, error: 'lipila_requery_failed',
+                 attempts: Math.max(1, lipilaRetries),
+                 cause: String(lastErr && lastErr.message || lastErr) };
       })();
       return { httpStatus: 202, ack: true, processing };
     },

@@ -1,12 +1,12 @@
 # PGATEWAY sandbox harness + confirmation core
 
-Built by TresforWrld × raptor6k (joint project). Local work, 2027-01-01 —
-not pushed, PR #2 untouched, pending joint decision after written
-Lipila/Lenco answers and real sandbox tests.
+Built by TresforWrld × raptor6k (joint project). Pushed 2027-01-01 as
+PR #3 (branch `feat/sandbox-harness`) for joint review; PR #2 untouched.
+Merge waits for written Lipila/Lenco answers and joint sandbox tests.
 
 ## What exists
 
-Zero-dependency Node (>=18). `npm test` — 10/10 passing.
+Zero-dependency Node (>=18). `npm test` — 14/14 passing.
 
 - `src/confirmation.js` — provider-agnostic core. Screenshot never
   confirms; SMS fallback needs amount **and** TID (partial →

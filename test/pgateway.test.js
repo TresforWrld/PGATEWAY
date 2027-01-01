@@ -141,3 +141,54 @@ test('mock Lenco end-to-end webhook across networks', async (t) => {
     assert.equal(p.operatorTransactionId, 'LEN-' + ref);
   }
 });
+
+// --- PR #3 joint-review fixes (raptor6k) ---
+test('review fix 1: successful with missing amount -> under_review', () => {
+  const core = new ConfirmationCore(); const p = mk(core, 'miss1');
+  const r = core.applyCollectionEvent('m1', 'miss1', { status: 'successful' });
+  assert.equal(r.ok, true); assert.equal(p.status, 'under_review');
+  assert.equal(p.confirmedAt, null);
+});
+
+test('review fix 2: errored event retry not swallowed as duplicate', () => {
+  const core = new ConfirmationCore(); const p = mk(core, 'retry1');
+  let r = core.applyCollectionEvent('ev1', 'retry1', { status: 'bogus_status' });
+  assert.equal(r.ok, false); assert.equal(r.error, 'unknown_collection_status');
+  r = core.applyCollectionEvent('ev1', 'retry1', { status: 'successful', amountNgwee: p.amountNgwee });
+  assert.equal(r.ok, true); assert.equal(r.duplicate, false);
+  assert.equal(p.status, 'successful');
+  const dup = core.applyCollectionEvent('ev1', 'retry1', { status: 'successful', amountNgwee: p.amountNgwee });
+  assert.equal(dup.duplicate, true);
+});
+
+test('review fix 3: Lipila re-query failure handled, bounded retry, no rejection', async () => {
+  const core = new ConfirmationCore(); const p = mk(core, 'lip-retry');
+  let calls = 0; const errors = [];
+  const flaky = { async checkStatus() {
+    calls++;
+    if (calls < 3) throw new Error('network_down');
+    return { referenceId: 'lip-retry', status: 'successful', amount: 150, transactionId: 'LIP1' };
+  } };
+  const h = makeWebhookHandlers(core, { lipilaClient: flaky, lipilaRetries: 3,
+    lipilaRetryDelayMs: 1, onLipilaError: (e, ctx) => errors.push(ctx.attempt) });
+  const r = await h.lipila(Buffer.from(JSON.stringify({ referenceId: 'lip-retry' }))).processing;
+  assert.equal(r.ok, true); assert.equal(calls, 3); assert.deepEqual(errors, [1, 2]);
+  assert.equal(p.status, 'successful');
+
+  const core2 = new ConfirmationCore(); const p2 = mk(core2, 'lip-dead');
+  const dead = { async checkStatus() { throw new Error('still_down'); } };
+  const h2 = makeWebhookHandlers(core2, { lipilaClient: dead, lipilaRetries: 2, lipilaRetryDelayMs: 1 });
+  const r2 = await h2.lipila(Buffer.from(JSON.stringify({ referenceId: 'lip-dead' }))).processing;
+  assert.equal(r2.ok, false); assert.equal(r2.error, 'lipila_requery_failed');
+  assert.equal(r2.attempts, 2); assert.equal(p2.status, 'pending'); // retryable, not confirmed
+});
+
+test('review fix 4: duplicate reference rejected 409, first payment kept', () => {
+  const core = new ConfirmationCore();
+  const a = core.createPayment({ id: 'a1', reference: 'ref-x', amountNgwee: 10000 });
+  const b = core.createPayment({ id: 'b2', reference: 'ref-x', amountNgwee: 20000 });
+  assert.equal(b.duplicate, true); assert.equal(b.error, 'duplicate_reference');
+  assert.equal(b.httpStatus, 409); assert.equal(b.payment.id, 'a1');
+  assert.equal(core.get('ref-x').id, 'a1');
+  assert.equal(core.payments.size, 1);
+});

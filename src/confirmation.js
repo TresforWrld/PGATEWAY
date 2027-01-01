@@ -23,6 +23,11 @@ class ConfirmationCore {
     if (!Number.isInteger(amountNgwee) || amountNgwee <= 0) throw new Error('amount_ngwee_must_be_positive_integer');
     const pid = id || 'pay_' + crypto.randomUUID();
     if (this.payments.has(pid)) return { payment: this.payments.get(pid), duplicate: true };
+    if (reference && this.byReference.has(reference)) {
+      // Reference collision with a different id: reject, never overwrite/orphan.
+      return { payment: this.payments.get(this.byReference.get(reference)),
+               duplicate: true, error: 'duplicate_reference', httpStatus: 409 };
+    }
     const payment = {
       id: pid, reference, amountNgwee, provider, aggregator, customerPhone,
       status: 'pending',            // pending|pay_offline|successful|failed|under_review
@@ -95,7 +100,8 @@ class ConfirmationCore {
     }
     const p = this.get(idOrReference);
     if (!p) return { ok: false, error: 'payment_not_found' };
-    this.seenEvents.add(eventKey);
+    // Mark seen only after successful application (below), so a retry of
+    // an event that errored is not swallowed as a duplicate.
 
     if (ev.operatorTransactionId) p.operatorTransactionId = ev.operatorTransactionId;
     if (Number.isInteger(ev.feeNgwee)) p.feeNgwee = ev.feeNgwee;
@@ -117,7 +123,8 @@ class ConfirmationCore {
         break;
       case 'successful':
         // Amount must match expectation, else review — never auto-confirm wrong amount.
-        if (Number.isInteger(ev.amountNgwee) && ev.amountNgwee !== p.amountNgwee) {
+        if (!Number.isInteger(ev.amountNgwee) || ev.amountNgwee !== p.amountNgwee) {
+          // Missing amount is unverified: review, never auto-confirm.
           p.status = 'under_review';
         } else {
           this._confirm(p, p.aggregator || 'aggregator');
@@ -136,6 +143,7 @@ class ConfirmationCore {
       p.settlementStatus = 'settled';
       p.settledAt = new Date().toISOString();
     }
+    this.seenEvents.add(eventKey);
     return { ok: true, duplicate: false, payment: p };
   }
 
